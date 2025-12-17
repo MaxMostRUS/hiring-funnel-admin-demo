@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hiring Funnel 2.0 — Admin Dashboard (Demo)</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { margin: 0; background:#fff; color:#111; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    .top { position: sticky; top: 0; background: rgba(255,255,255,.9); backdrop-filter: blur(8px); border-bottom: 1px solid #eee; }
+    .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    h1 { font-size: 18px; margin: 0; }
+    .muted { color:#666; font-size: 12px; }
+    .grid { display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:12px; }
+    .card { border:1px solid #eee; border-radius:16px; padding:14px; }
+    .k { font-size: 12px; color:#666; }
+    .v { font-size: 22px; font-weight: 650; margin-top: 6px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; }
+    input, select, button { border:1px solid #ddd; border-radius: 10px; padding: 8px 10px; font: inherit; }
+    button { cursor:pointer; background:#111; color:#fff; border-color:#111; }
+    button.secondary { background:#fff; color:#111; }
+    table { width:100%; border-collapse: collapse; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #eee; text-align:left; font-size: 13px; }
+    .badge { display:inline-block; padding: 3px 8px; border-radius: 999px; border: 1px solid #ddd; font-size: 12px; }
+    .danger { border-color:#ffcccc; background:#fff5f5; }
+    .ok { border-color:#cce8ff; background:#f3f9ff; }
+    .tabs { display:flex; gap:8px; margin: 16px 0; }
+    .tab { padding:8px 12px; border:1px solid #ddd; border-radius: 999px; cursor:pointer; user-select:none; }
+    .tab.active { background:#111; color:#fff; border-color:#111; }
+    .hidden { display:none; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="wrap">
+      <div>
+        <h1>Hiring Funnel 2.0 — Admin Dashboard <span class="muted">(demo)</span></h1>
+        <div class="muted">Frontend-only. Mock data. No backend.</div>
+      </div>
+      <div class="row">
+        <input id="search" placeholder="Search id/status…" />
+        <select id="status">
+          <option value="ALL">All statuses</option>
+          <option>STARTED</option>
+          <option>COMPLETED</option>
+          <option>PASSED</option>
+          <option>NOT_PASSED</option>
+          <option>LMS_GRANTED</option>
+        </select>
+        <button class="secondary" id="regen">Regenerate</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="grid" id="kpis"></div>
+
+    <div class="tabs">
+      <div class="tab active" data-tab="quality">Quality</div>
+      <div class="tab" data-tab="candidates">Candidates</div>
+      <div class="tab" data-tab="settings">Settings</div>
+    </div>
+
+    <div id="quality">
+      <div class="card">
+        <div class="k">Quality summary</div>
+        <div class="muted">Histogram/charts simplified in single-file version.</div>
+      </div>
+    </div>
+
+    <div id="candidates" class="hidden">
+      <div class="card">
+        <div class="k" id="count"></div>
+        <div style="overflow:auto; margin-top:10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Created</th><th>ID</th><th>Status</th><th>Final</th><th>Knowledge</th><th>Voice</th><th>DISC</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="settings" class="hidden">
+      <div class="card">
+        <div class="k">Scoring settings (demo)</div>
+        <div class="row" style="margin-top:10px;">
+          <label>Knowledge <input id="wk" type="number" value="45" style="width:80px;"></label>
+          <label>Voice <input id="wv" type="number" value="35" style="width:80px;"></label>
+          <label>DISC <input id="wd" type="number" value="20" style="width:80px;"></label>
+          <label>Threshold <input id="th" type="number" value="68" style="width:80px;"></label>
+          <button id="apply">Apply</button>
+        </div>
+        <div class="muted" style="margin-top:8px;">This is a stakeholder demo. Recomputes locally.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const fmt = (iso) => new Date(iso).toLocaleString();
+  const rnd = (a,b)=>Math.floor(a+Math.random()*(b-a+1));
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const statuses=["STARTED","COMPLETED","PASSED","NOT_PASSED","LMS_GRANTED"];
+
+  function gen(n=80){
+    const out=[];
+    for(let i=1;i<=n;i++){
+      const created=new Date(Date.now()-rnd(0,21)*86400000-rnd(0,8)*3600000);
+      const ability=Math.random();
+      const knowledge=Math.round(clamp(55+ability*40+(Math.random()-0.5)*18,0,100));
+      const voice=Math.round(clamp(50+ability*45+(Math.random()-0.5)*22,0,100));
+      const disc=Math.round(clamp(45+ability*50+(Math.random()-0.5)*26,0,100));
+      const final=Math.round(clamp(0.45*knowledge+0.35*voice+0.2*disc+(Math.random()-0.5)*6,0,100));
+      let status=statuses[rnd(0,statuses.length-1)];
+      if(final>=70 && (status==="NOT_PASSED"||status==="STARTED")) status="PASSED";
+      if(final<58 && (status==="PASSED"||status==="LMS_GRANTED")) status="NOT_PASSED";
+      out.push({id:`cand_${String(i).padStart(4,'0')}`, createdAt:created.toISOString(), status, final, knowledge, voice, disc});
+    }
+    out.sort((a,b)=>a.createdAt<b.createdAt?1:-1);
+    return out;
+  }
+
+  let data = gen();
+
+  const els = {
+    kpis: document.getElementById('kpis'),
+    rows: document.getElementById('rows'),
+    count: document.getElementById('count'),
+    search: document.getElementById('search'),
+    status: document.getElementById('status'),
+    regen: document.getElementById('regen'),
+    wk: document.getElementById('wk'),
+    wv: document.getElementById('wv'),
+    wd: document.getElementById('wd'),
+    th: document.getElementById('th'),
+    apply: document.getElementById('apply'),
+  };
+
+  function render(){
+    const q=(els.search.value||"").toLowerCase().trim();
+    const st=els.status.value;
+    const filtered=data.filter(d=>{
+      if(st!=="ALL" && d.status!==st) return false;
+      if(!q) return true;
+      return d.id.toLowerCase().includes(q)||d.status.toLowerCase().includes(q);
+    });
+
+    const total=filtered.length;
+    const passed=filtered.filter(d=>d.status==="PASSED"||d.status==="LMS_GRANTED").length;
+    const notPassed=filtered.filter(d=>d.status==="NOT_PASSED").length;
+    const lms=filtered.filter(d=>d.status==="LMS_GRANTED").length;
+    const avg = total? (filtered.reduce((s,x)=>s+x.final,0)/total).toFixed(1):"0.0";
+
+    els.kpis.innerHTML = `
+      <div class="card"><div class="k">Total</div><div class="v">${total}</div></div>
+      <div class="card"><div class="k">Avg score</div><div class="v">${avg}</div></div>
+      <div class="card"><div class="k">Passed</div><div class="v">${passed}</div></div>
+      <div class="card"><div class="k">Not passed</div><div class="v">${notPassed}</div></div>
+      <div class="card"><div class="k">LMS granted</div><div class="v">${lms}</div></div>
+    `;
+
+    els.count.textContent = `${total} candidates shown`;
+    els.rows.innerHTML = filtered.slice(0,50).map(d=>`
+      <tr>
+        <td>${fmt(d.createdAt)}</td>
+        <td><b>${d.id}</b></td>
+        <td><span class="badge ${d.status==='NOT_PASSED'?'danger':(d.status==='PASSED'||d.status==='LMS_GRANTED')?'ok':''}">${d.status}</span></td>
+        <td><b>${d.final}</b></td>
+        <td>${d.knowledge}</td>
+        <td>${d.voice}</td>
+        <td>${d.disc}</td>
+      </tr>
+    `).join('');
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      const tab=t.dataset.tab;
+      document.getElementById('quality').classList.toggle('hidden', tab!=='quality');
+      document.getElementById('candidates').classList.toggle('hidden', tab!=='candidates');
+      document.getElementById('settings').classList.toggle('hidden', tab!=='settings');
+    });
+  });
+
+  els.search.addEventListener('input', render);
+  els.status.addEventListener('change', render);
+  els.regen.addEventListener('click', ()=>{ data = gen(); render(); });
+
+  els.apply.addEventListener('click', ()=>{
+    const wk=Number(els.wk.value||45), wv=Number(els.wv.value||35), wd=Number(els.wd.value||20);
+    const th=Number(els.th.value||68);
+    const sum = wk+wv+wd || 1;
+    data = data.map(d=>{
+      const final = Math.round(clamp((wk/sum)*d.knowledge + (wv/sum)*d.voice + (wd/sum)*d.disc, 0, 100));
+      const status = (d.status==="LMS_GRANTED") ? "LMS_GRANTED" : (final>=th ? "PASSED" : "NOT_PASSED");
+      return {...d, final, status};
+    });
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
